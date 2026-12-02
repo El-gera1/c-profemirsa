@@ -1,6 +1,8 @@
 #include <iostream>
 #include <vector>
 #include <string>
+#include <fstream>
+#include <sstream>
 using namespace std;
 
 struct Paciente {
@@ -21,17 +23,13 @@ struct Doctor {
 
 struct Cita {
     int folio;
-    int expediente;   
-    int claveDoctor; 
+    int expediente;
+    int claveDoctor;
     string fecha;
     string hora;
     string motivo;
-    string estado;    
+    string estado;
 };
-
-vector<Paciente> pacientes;
-vector<Doctor> doctores;
-vector<Cita> citas;
 
 struct Medicamento {
     int clave;
@@ -39,8 +37,147 @@ struct Medicamento {
     int existencias;
 };
 
+vector<Paciente> pacientes;
+vector<Doctor> doctores;
+vector<Cita> citas;
 vector<Medicamento> medicamentos;
 const int MINIMO = 5;
+
+
+const string ARCH_PACIENTES = "pacientes.txt";
+const string ARCH_DOCTORES = "doctores.txt";
+const string ARCH_CITAS = "citas.txt";
+const string ARCH_MEDICAMENTOS = "medicamentos.txt";
+
+
+string limpiar(string s) {
+    for (size_t i = 0; i < s.size(); i++)
+        if (s[i] == '|') s[i] = '/';
+    return s;
+}
+
+vector<string> dividir(const string& linea) {
+    vector<string> campos;
+    string campo;
+    stringstream ss(linea);
+    while (getline(ss, campo, '|')) campos.push_back(campo);
+    return campos;
+}
+
+
+
+void guardarPacientes() {
+    ofstream f(ARCH_PACIENTES.c_str());
+    for (size_t i = 0; i < pacientes.size(); i++) {
+        f << pacientes[i].expediente << "|" << limpiar(pacientes[i].nombre) << "|"
+          << pacientes[i].edad << "|" << limpiar(pacientes[i].sexo) << "|"
+          << limpiar(pacientes[i].telefono) << "|" << limpiar(pacientes[i].motivo) << "\n";
+    }
+}
+
+void guardarDoctores() {
+    ofstream f(ARCH_DOCTORES.c_str());
+    for (size_t i = 0; i < doctores.size(); i++) {
+        f << doctores[i].clave << "|" << limpiar(doctores[i].nombre) << "|"
+          << limpiar(doctores[i].especialidad) << "|" << limpiar(doctores[i].turno) << "\n";
+    }
+}
+
+void guardarCitas() {
+    ofstream f(ARCH_CITAS.c_str());
+    for (size_t i = 0; i < citas.size(); i++) {
+        f << citas[i].folio << "|" << citas[i].expediente << "|" << citas[i].claveDoctor << "|"
+          << limpiar(citas[i].fecha) << "|" << limpiar(citas[i].hora) << "|"
+          << limpiar(citas[i].motivo) << "|" << limpiar(citas[i].estado) << "\n";
+    }
+}
+
+void guardarMedicamentos() {
+    ofstream f(ARCH_MEDICAMENTOS.c_str());
+    for (size_t i = 0; i < medicamentos.size(); i++) {
+        f << medicamentos[i].clave << "|" << limpiar(medicamentos[i].nombre) << "|"
+          << medicamentos[i].existencias << "\n";
+    }
+}
+
+
+
+void cargarPacientes() {
+    ifstream f(ARCH_PACIENTES.c_str());
+    if (!f) return;
+    string linea;
+    while (getline(f, linea)) {
+        vector<string> c = dividir(linea);
+        if (c.size() < 6) continue;
+        Paciente p;
+        p.expediente = atoi(c[0].c_str());
+        p.nombre = c[1];
+        p.edad = atoi(c[2].c_str());
+        p.sexo = c[3];
+        p.telefono = c[4];
+        p.motivo = c[5];
+        pacientes.push_back(p);
+    }
+}
+
+void cargarDoctores() {
+    ifstream f(ARCH_DOCTORES.c_str());
+    if (!f) return;
+    string linea;
+    while (getline(f, linea)) {
+        vector<string> c = dividir(linea);
+        if (c.size() < 4) continue;
+        Doctor d;
+        d.clave = atoi(c[0].c_str());
+        d.nombre = c[1];
+        d.especialidad = c[2];
+        d.turno = c[3];
+        doctores.push_back(d);
+    }
+}
+
+void cargarCitas() {
+    ifstream f(ARCH_CITAS.c_str());
+    if (!f) return;
+    string linea;
+    while (getline(f, linea)) {
+        vector<string> c = dividir(linea);
+        if (c.size() < 7) continue;
+        Cita ci;
+        ci.folio = atoi(c[0].c_str());
+        ci.expediente = atoi(c[1].c_str());
+        ci.claveDoctor = atoi(c[2].c_str());
+        ci.fecha = c[3];
+        ci.hora = c[4];
+        ci.motivo = c[5];
+        ci.estado = c[6];
+        citas.push_back(ci);
+    }
+}
+
+void cargarMedicamentos() {
+    ifstream f(ARCH_MEDICAMENTOS.c_str());
+    if (!f) return;
+    string linea;
+    while (getline(f, linea)) {
+        vector<string> c = dividir(linea);
+        if (c.size() < 3) continue;
+        Medicamento m;
+        m.clave = atoi(c[0].c_str());
+        m.nombre = c[1];
+        m.existencias = atoi(c[2].c_str());
+        medicamentos.push_back(m);
+    }
+}
+
+void cargarTodo() {
+    cargarPacientes();
+    cargarDoctores();
+    cargarCitas();
+    cargarMedicamentos();
+}
+
+
 
 void registrarPaciente() {
     Paciente p;
@@ -59,6 +196,7 @@ void registrarPaciente() {
     cout << "Motivo de consulta: ";
     getline(cin, p.motivo);
     pacientes.push_back(p);
+    guardarPacientes();
     cout << "Paciente registrado.\n";
 }
 
@@ -66,7 +204,7 @@ void buscarPaciente() {
     int exp;
     cout << "Expediente a buscar: ";
     cin >> exp;
-    for (int i = 0; i < pacientes.size(); i++) {
+    for (size_t i = 0; i < pacientes.size(); i++) {
         if (pacientes[i].expediente == exp) {
             cout << pacientes[i].nombre << ", " << pacientes[i].edad
                  << " anios, tel: " << pacientes[i].telefono << endl;
@@ -77,7 +215,7 @@ void buscarPaciente() {
 }
 
 void listarPacientes() {
-    for (int i = 0; i < pacientes.size(); i++) {
+    for (size_t i = 0; i < pacientes.size(); i++) {
         cout << pacientes[i].expediente << " | " << pacientes[i].nombre
              << " | " << pacientes[i].edad << " | " << pacientes[i].sexo
              << " | " << pacientes[i].telefono << " | " << pacientes[i].motivo << endl;
@@ -114,6 +252,7 @@ void registrarDoctor() {
     cout << "Turno: ";
     getline(cin, d.turno);
     doctores.push_back(d);
+    guardarDoctores();
     cout << "Doctor registrado.\n";
 }
 
@@ -128,7 +267,7 @@ void buscarDoctor() {
         int clave;
         cout << "Clave: ";
         cin >> clave;
-        for (int i = 0; i < doctores.size(); i++) {
+        for (size_t i = 0; i < doctores.size(); i++) {
             if (doctores[i].clave == clave) {
                 cout << doctores[i].nombre << " | " << doctores[i].especialidad
                      << " | " << doctores[i].turno << endl;
@@ -139,7 +278,7 @@ void buscarDoctor() {
         string esp;
         cout << "Especialidad: ";
         getline(cin, esp);
-        for (int i = 0; i < doctores.size(); i++) {
+        for (size_t i = 0; i < doctores.size(); i++) {
             if (doctores[i].especialidad == esp) {
                 cout << doctores[i].clave << " | " << doctores[i].nombre
                      << " | " << doctores[i].turno << endl;
@@ -151,10 +290,9 @@ void buscarDoctor() {
 }
 
 void contarPorEspecialidad() {
-    for (int i = 0; i < doctores.size(); i++) {
-        
+    for (size_t i = 0; i < doctores.size(); i++) {
         bool yaContada = false;
-        for (int j = 0; j < i; j++) {
+        for (size_t j = 0; j < i; j++) {
             if (doctores[j].especialidad == doctores[i].especialidad) {
                 yaContada = true;
                 break;
@@ -163,7 +301,7 @@ void contarPorEspecialidad() {
         if (yaContada) continue;
 
         int total = 0;
-        for (int k = 0; k < doctores.size(); k++) {
+        for (size_t k = 0; k < doctores.size(); k++) {
             if (doctores[k].especialidad == doctores[i].especialidad) total++;
         }
         cout << doctores[i].especialidad << ": " << total << endl;
@@ -188,14 +326,15 @@ void modulo2() {
 }
 
 
+
 bool existePaciente(int exp) {
-    for (int i = 0; i < pacientes.size(); i++)
+    for (size_t i = 0; i < pacientes.size(); i++)
         if (pacientes[i].expediente == exp) return true;
     return false;
 }
 
 bool existeDoctor(int clave) {
-    for (int i = 0; i < doctores.size(); i++)
+    for (size_t i = 0; i < doctores.size(); i++)
         if (doctores[i].clave == clave) return true;
     return false;
 }
@@ -226,6 +365,7 @@ void agendarCita() {
     c.estado = "programada";
 
     citas.push_back(c);
+    guardarCitas();
     cout << "Cita agendada con folio " << c.folio << endl;
 }
 
@@ -233,13 +373,14 @@ void cambiarEstado() {
     int folio, op;
     cout << "Folio de la cita: ";
     cin >> folio;
-    for (int i = 0; i < citas.size(); i++) {
+    for (size_t i = 0; i < citas.size(); i++) {
         if (citas[i].folio == folio) {
             cout << "Nuevo estado: 1. Atendida  2. Cancelada\nOpcion: ";
             cin >> op;
             if (op == 1) citas[i].estado = "atendida";
             else if (op == 2) citas[i].estado = "cancelada";
             else { cout << "Opcion invalida\n"; return; }
+            guardarCitas();
             cout << "Estado actualizado.\n";
             return;
         }
@@ -261,7 +402,7 @@ void consultarCitas() {
     cout << "Expediente o clave: ";
     cin >> id;
 
-    for (int i = 0; i < citas.size(); i++) {
+    for (size_t i = 0; i < citas.size(); i++) {
         if ((op == 1 && citas[i].expediente == id) ||
             (op == 2 && citas[i].claveDoctor == id)) {
             mostrarCita(citas[i]);
@@ -288,6 +429,8 @@ void modulo3() {
     } while (op != 0);
 }
 
+
+
 void registrarMedicamento() {
     Medicamento m;
     cout << "Clave: ";
@@ -298,11 +441,12 @@ void registrarMedicamento() {
     cout << "Existencias: ";
     cin >> m.existencias;
     medicamentos.push_back(m);
+    guardarMedicamentos();
     cout << "Medicamento registrado.\n";
 }
 
 void consultarInventario() {
-    for (int i = 0; i < medicamentos.size(); i++) {
+    for (size_t i = 0; i < medicamentos.size(); i++) {
         cout << medicamentos[i].clave << " | " << medicamentos[i].nombre
              << " | " << medicamentos[i].existencias << endl;
     }
@@ -311,7 +455,7 @@ void consultarInventario() {
 void alertaExistencias() {
     bool hayAlerta = false;
     cout << "\n--- MEDICAMENTOS CON POCAS EXISTENCIAS (Menor a " << MINIMO << ") ---\n";
-    for (int i = 0; i < medicamentos.size(); i++) {
+    for (size_t i = 0; i < medicamentos.size(); i++) {
         if (medicamentos[i].existencias < MINIMO) {
             cout << medicamentos[i].clave << " | " << medicamentos[i].nombre
                  << " | Existencias: " << medicamentos[i].existencias << endl;
@@ -329,7 +473,7 @@ void moverInventario() {
     cin >> clave;
 
     int index = -1;
-    for (int i = 0; i < medicamentos.size(); i++) {
+    for (size_t i = 0; i < medicamentos.size(); i++) {
         if (medicamentos[i].clave == clave) {
             index = i;
             break;
@@ -341,9 +485,9 @@ void moverInventario() {
         return;
     }
 
-    cout << "Medicamento: " << medicamentos[index].nombre 
+    cout << "Medicamento: " << medicamentos[index].nombre
          << " | Stock actual: " << medicamentos[index].existencias << endl;
-    
+
     int tipo, cantidad;
     cout << "Tipo de movimiento:\n1. Entrada\n2. Salida\nOpcion: ";
     cin >> tipo;
@@ -353,6 +497,7 @@ void moverInventario() {
         cin >> cantidad;
         if (cantidad > 0) {
             medicamentos[index].existencias += cantidad;
+            guardarMedicamentos();
             cout << "Entrada registrada con exito. Nuevo stock: " << medicamentos[index].existencias << endl;
         } else {
             cout << "Cantidad invalida.\n";
@@ -363,6 +508,7 @@ void moverInventario() {
         if (cantidad > 0) {
             if (cantidad <= medicamentos[index].existencias) {
                 medicamentos[index].existencias -= cantidad;
+                guardarMedicamentos();
                 cout << "Salida registrada con exito. Nuevo stock: " << medicamentos[index].existencias << endl;
             } else {
                 cout << "Error: No hay suficientes existencias para realizar esta salida.\n";
@@ -399,7 +545,7 @@ void totalPacientes() {
 
 void citasPorEstado() {
     int programadas = 0, atendidas = 0, canceladas = 0;
-    for (int i = 0; i < citas.size(); i++) {
+    for (size_t i = 0; i < citas.size(); i++) {
         if (citas[i].estado == "programada") programadas++;
         else if (citas[i].estado == "atendida") atendidas++;
         else if (citas[i].estado == "cancelada") canceladas++;
@@ -415,14 +561,14 @@ void citasPorDoctor() {
         return;
     }
     cout << "\n--- CITAS POR DOCTOR ---\n";
-    for (int i = 0; i < doctores.size(); i++) {
+    for (size_t i = 0; i < doctores.size(); i++) {
         int totalCitas = 0;
-        for (int j = 0; j < citas.size(); j++) {
+        for (size_t j = 0; j < citas.size(); j++) {
             if (citas[j].claveDoctor == doctores[i].clave) {
                 totalCitas++;
             }
         }
-        cout << "Dr. " << doctores[i].nombre << " (Clave: " << doctores[i].clave 
+        cout << "Dr. " << doctores[i].nombre << " (Clave: " << doctores[i].clave
              << ") - Citas: " << totalCitas << endl;
     }
 }
@@ -436,12 +582,11 @@ void especialidadConMasCitas() {
     string especialidadMax = "";
     int maxCitas = -1;
 
-    for (int i = 0; i < doctores.size(); i++) {
+    for (size_t i = 0; i < doctores.size(); i++) {
         string espActual = doctores[i].especialidad;
-        
-        
+
         bool yaEvaluada = false;
-        for (int j = 0; j < i; j++) {
+        for (size_t j = 0; j < i; j++) {
             if (doctores[j].especialidad == espActual) {
                 yaEvaluada = true;
                 break;
@@ -450,8 +595,8 @@ void especialidadConMasCitas() {
         if (yaEvaluada) continue;
 
         int citasEsp = 0;
-        for (int c = 0; c < citas.size(); c++) {
-            for (int d = 0; d < doctores.size(); d++) {
+        for (size_t c = 0; c < citas.size(); c++) {
+            for (size_t d = 0; d < doctores.size(); d++) {
                 if (doctores[d].clave == citas[c].claveDoctor && doctores[d].especialidad == espActual) {
                     citasEsp++;
                     break;
@@ -482,9 +627,9 @@ void pacienteConMasCitas() {
     int expPacienteMax = -1;
     string nombrePacienteMax = "";
 
-    for (int i = 0; i < pacientes.size(); i++) {
+    for (size_t i = 0; i < pacientes.size(); i++) {
         int contador = 0;
-        for (int j = 0; j < citas.size(); j++) {
+        for (size_t j = 0; j < citas.size(); j++) {
             if (citas[j].expediente == pacientes[i].expediente) {
                 contador++;
             }
@@ -498,7 +643,7 @@ void pacienteConMasCitas() {
     }
 
     if (maxCitas > 0) {
-        cout << "El paciente con mas citas es: " << nombrePacienteMax 
+        cout << "El paciente con mas citas es: " << nombrePacienteMax
              << " (Expediente: " << expPacienteMax << ") con " << maxCitas << " citas.\n";
     } else {
         cout << "Ningun paciente tiene citas registradas.\n";
@@ -525,6 +670,7 @@ void modulo5() {
 }
 
 int main() {
+    cargarTodo();
     int op;
     do {
         cout << "\n=== SISTEMA HOSPITAL ===\n";
